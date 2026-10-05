@@ -17,6 +17,10 @@
     // Например: UI__Buttons__Play.png
     var INCLUDE_GROUP_PATH_IN_FILENAME = true;
 
+    // true  = обрезать прозрачные поля по фактическим границам слоя
+    // false = сохранять полный размер исходного документа
+    var TRIM_TO_LAYER_BOUNDS = true;
+
     var outputFolder = Folder.selectDialog(
         "Выберите папку для экспорта PNG"
     );
@@ -153,12 +157,23 @@
             tempDoc.activeLayer = newLayer;
             newLayer.visible = true;
 
-            // Слой НЕ центрируется и НЕ масштабируется.
-            // Координаты относительно исходного документа сохраняются.
+            // Слой НЕ масштабируется.
+            // В режиме TRIM_TO_LAYER_BOUNDS прозрачный холст
+            // обрезается точно по фактическим границам содержимого слоя.
             if (!hasRenderableBounds(newLayer)) {
                 tempDoc.close(SaveOptions.DONOTSAVECHANGES);
                 skippedCount++;
                 continue;
+            }
+
+            if (TRIM_TO_LAYER_BOUNDS) {
+                tempDoc.trim(
+                    TrimType.TRANSPARENT,
+                    true,
+                    true,
+                    true,
+                    true
+                );
             }
 
             var safeName = sanitizeFilename(item.exportName);
@@ -183,8 +198,10 @@
             "Готово!\n\n" +
             "Экспортировано: " + exportedCount +
             "\nПропущено пустых слоёв: " + skippedCount +
-            "\nРазмер PNG: как у исходного документа" +
-            "\nПозиция слоя: сохранена" +
+            "\nРазмер PNG: " +
+            (TRIM_TO_LAYER_BOUNDS
+                ? "по границам содержимого слоя"
+                : "как у исходного документа") +
             "\nМасштабирование: нет" +
             "\nФон: прозрачный"
         );
